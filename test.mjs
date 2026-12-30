@@ -47,7 +47,7 @@ test('local-only API rejects cross-origin and invalid requests',async t=>{
  await new Promise(resolve=>app.listen(0,'127.0.0.1',resolve))
  t.after(()=>app.close())
  const base='http://127.0.0.1:'+app.address().port
- const post=(origin,request)=>fetch(base+'/goal',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({request,theme:'Adventure',scene:'ridge'})})
+ const post=(origin,request)=>fetch(base+'/goal',{method:'POST',headers:{origin,'Content-Type':'application/json'},body:JSON.stringify({request,theme:'AI engineering',scene:'ridge'})})
  assert.equal((await post('https://example.org','hike')).status,403)
  assert.equal((await post(base,'')).status,400)
  assert.equal((await post(base,'hike')).status,200)
