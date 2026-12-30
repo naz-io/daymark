@@ -1,25 +1,39 @@
 # Daymark — A year in three scenes
 
-A fictional 2027 vision board built with ChatGPT and original OpenAI-generated artwork. Three illustrated themes stay fixed. Each has one editable goal, a future scene and three milestones. This prototype demonstrates a short arc within a year. Week numbers represent manual reviews, without calendar integration.
+[**Open the interactive board**](https://naz-io.github.io/daymark/) · [Download the standalone HTML](https://github.com/naz-io/daymark/raw/refs/heads/main/docs/index.html) · [Run locally](#run-locally)
 
-![Daymark vision board](cover.png)
+What happens to a vision board after January? Daymark turns three illustrated moments from a fictional 2027 into weekly actions. Each scene has three milestones and a five-minute way to restart when a week gets away from you.
 
-## [Open the interactive demo](https://naz-io.github.io/daymark/)
+![Daymark showing a sunrise hike, a pottery project and a garden supper](cover.png)
 
-Download and open [the standalone HTML](docs/index.html) in a browser. GitHub's file viewer displays source. The demo needs no server, account, network or API key. It uses a fixed alternative plan and the same progress logic as the live edition. Rebuild it with `node build.mjs` from this folder. Only the contents of docs are intended for static hosting.
+## Try it in one minute
+
+1. Check off the hike and leave the other two actions open.
+2. Select **Review week**. The hike moves forward. The garden supper task shrinks from inviting six friends to writing a guest list.
+3. Start week two, check off the guest list and review again. The invitation returns. Writing down names helped you restart, but nobody has been invited yet.
+
+Use **Reset demo** to restore the fictional board. Week numbers advance when you confirm a review. Changes stay in the current browser.
+
+## Where AI fits
+
+The board and artwork were created with ChatGPT for the 2027 Vision Board Challenge. The public demo runs entirely in the browser. Its lighter plan is a prewritten example. The local Node.js edition also supports custom feedback through the OpenAI Responses API.
+
+| Capability | GitHub Pages | Local server with API key |
+| --- | --- | --- |
+| Check off actions and adapt next week | Yes | Yes |
+| Preview a replacement plan | Fixed sample | Generated from feedback |
+| Send data to OpenAI at runtime | No | Theme, current scene and feedback |
+| Change the illustrations | No | No |
 
 ## Engineering decisions
 
-| Decision | Trade-off |
-| --- | --- |
-| Model generates a structured proposal, user approves it | Extra click prevents a draft from silently overwriting progress |
-| Progression runs locally | Predictable reviews without model calls, no cross-device sync |
-| A five-minute starter unlocks the full action | Preparation is recognized without counting the goal twice |
-| Static demo is isolated from live generation | Anyone with the file can try the core interaction, custom feedback requires the server |
+- **Keep progress predictable.** [The shared model](web/model.mjs) handles weekly transitions. A completed starter keeps the original milestone open. A second missed week after preparation keeps the main action in place.
+- **Validate before applying.** [The server](server.mjs) requests a strict JSON schema. Both server and browser check the goal, scene, three distinct actions, time estimates and starters. The user reviews a draft before replacing a plan. Applying resets only that scene.
+- **Limit exposure.** The API key stays on the loopback server. [The static build](build.mjs) embeds the artwork and scripts in one file and blocks network connections. Only the `docs/` folder is served on GitHub Pages.
 
 ## Run locally
 
-Use Node.js 22 or 24. From the extracted Daymark directory run:
+Use Node.js 22 or 24. From the repository root run the following command.
 
     node server.mjs
 
@@ -37,15 +51,22 @@ After stopping, run unset OPENAI_API_KEY. API usage can incur charges. Never put
 
 Reload, confirm OpenAI enabled, open Clay to table and try “Make this a beginner project. Replace the pitcher with a striped bowl and keep the first step free.” Only the theme, current scene and request are sent as user input. Keep them fictional. Confirm a bowl scene, three distinct steps with time estimates and five-minute starters. Discard first to check preservation. Generate again and apply to replace only that card and reset its progress. Art does not regenerate. Without a key the lighter preview is a fixed sample based on the original card.
 
-## 60-second demo
+## Verification
 
-1. Open the pottery card and show the connection between the future scene and the three milestones. Preview a lighter plan and apply.
-2. Check only the hike. Review the week. The hike moves forward while the other two actions shrink to five-minute starters. Confirm week 2.
-3. Check the pottery starter. Review again. The full pottery task returns because preparation alone does not finish a milestone. Close the preview, refresh to show saved state and reset for the next viewer.
+```sh
+node --test test.mjs
+```
 
-## Engineering notes
+[The test suite](test.mjs) covers persisted data, missed steps, completed goals, structured output, refusals, malformed responses, rate limits, timeouts and request validation. Provider calls are mocked. Live generation requires a separate test with a working key.
 
-The server requests strict JSON Schema through the OpenAI Responses API with gpt-4.1-mini and store set to false. The client and server validate the plan before adoption. Refusals, invalid plans and failures preserve the current board. Human review still matters for feasibility. A deterministic state transition handles progress without sending history to a model. There is no account, analytics, automatic scheduling or hosted API.
+For an optional browser check, start the server without an API key, then run these commands in a second terminal with a Python virtual environment active.
 
-Run node --test test.mjs for the dependency-free suite. It mocks provider responses. Optional browser smoke test with the offline server running requires Python, Playwright and Chromium. Run python -m pip install playwright, python -m playwright install chromium, then python smoke.py. Live provider behavior needs a separate manual test with a working key.
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python smoke.py
+```
 
+## Update the public demo
+
+After editing files under `web/`, run `node build.mjs`. Open `docs/index.html` locally, check the weekly review and commit the rebuilt file alongside the source changes. GitHub Pages serves `main` → `/docs`.
