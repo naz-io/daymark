@@ -1,0 +1,16 @@
+// Single-file reviewer demo. No provider calls or server credentials.
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+const read=name=>readFileSync('web/'+name,'utf8')
+const art=readFileSync('web/art.png').toString('base64')
+const css=read('style.css').replace('/art.png','data:image/png;base64,'+art)
+const model=read('model.mjs').replace(/^export /gm,'')
+const app=read('app.mjs').replace(/^import .*$/m,'')
+ .replace(/^fetch\('\/status'.*$/m,"$('#mode').textContent='Fictional demo · Offline'")
+ .replace(/ const request=\$\('textarea'\)[\s\S]*?\n }\n}/,'\n }\n}')
+ .replace('Offline sample · Start the server with an API key for custom feedback.','This demo uses a prewritten alternative. Live generation is available in the local server edition.')
+if(app.includes('fetch('))throw Error('Unexpected network call')
+const html=read('index.html')
+ .replace('<link rel="stylesheet" href="/style.css">',()=>`<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'"><style>${css}</style>`)
+ .replace('<script type="module" src="/app.mjs"></script>',()=>`<script type="module">${model}\n${app}</script>`)
+mkdirSync('docs',{recursive:true})
+writeFileSync('docs/index.html',html)
